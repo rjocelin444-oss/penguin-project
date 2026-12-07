@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Palmer Penguins | Project Documentation</title>
+  <style>
+    body {
+      max-width: 820px;
+      margin: 40px auto;
+      padding: 0 20px;
+      font: 16px/1.6 system-ui, sans-serif;
+      color: #203333;
+    }
+
+    h1, h2, a { color: #174f4f; }
+    figure { margin: 24px 0; }
+    img { display: block; max-width: 100%; height: auto; }
+    figcaption { margin-top: 8px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <nav><a href="index.html">Back to the interactive chart</a></nav>
+
+  <h1>Do Penguins With Longer Flippers Weigh More?</h1>
+  <p>I wanted to see whether penguins with longer flippers tend to weigh
+    more overall and whether that pattern still appears within one species.</p>
+
+  <h2>Design Process</h2>
+  <p>I started with a scatterplot in Google Sheets. The dots showed an
+    overall upward pattern, but they were all the same color. In my next
+    design, I planned to give each species a different color and add a
+    dropdown so I could look at one species at a time.</p>
+
+  <figure>
+    <img src="brainstorming.jpg" alt="Handwritten brainstorming and initial chart sketches">
+    <figcaption>Handwritten brainstorming and first sketches</figcaption>
+  </figure>
+
+  <figure>
+    <img src="penguin-design-sketch.png" alt="Digital sketch showing the original scatterplot and planned D3 controls">
+    <figcaption>Digital mockup of the planned D3 chart</figcaption>
+  </figure>
+
+  <h2>Design Choices</h2>
+  <p>I chose a scatterplot because each dot shows two measurements for one
+    penguin. Horizontal position shows flipper length in millimeters, and
+    vertical position shows body mass in grams. I used color to identify
+    species and placed the dropdown above the chart so readers could filter
+    before exploring the dots. I kept both axes fixed when filtering so
+    readers could compare the views on the same scale. Hovering over a dot
+    shows the exact measurements for that penguin.</p>
+
+  <h2>Exploration and Findings</h2>
+  <figure>
+    <img src="all-species.png" alt="Scatterplot showing all three penguin species">
+    <figcaption>Figure 1. Flipper length and body mass across all three species</figcaption>
+    <p>I started with all 342 penguins that had both measurements. The dots
+      generally rise from left to right, showing that penguins with longer
+      flippers tended to weigh more in this sample. The purple Gentoo dots
+      are mostly in the upper right, while the Adélie and Chinstrap dots
+      overlap in the lower left. That made me wonder if the same upward
+      pattern would still show up when I looked at just one species.</p>
+  </figure>
+
+  <figure>
+    <img src="gentoo.png" alt="Scatterplot filtered to Gentoo penguins">
+    <figcaption>Figure 2. Flipper length and body mass for Gentoo penguins</figcaption>
+    <p>I selected Gentoo in the dropdown to focus on 123 penguins. The dots
+      still generally rise from left to right, so the pattern I saw in
+      the full chart also appears within the Gentoo group. There’s still
+      variation in weight among penguins with similar flipper lengths.
+      For example, hovering over one dot showed a Gentoo penguin with a
+      219 mm flipper and a body mass of 4,850 g.</p>
+  </figure>
+
+  <h2>Dataset</h2>
+  <p>I used the <a href="https://github.com/allisonhorst/palmerpenguins">Palmer Penguins dataset</a>.
+    The CSV contains 344 records. The chart uses the 342 records with
+    both flipper length and body mass available.</p>
+
+  <!-- Add the YouTube demo here after recording. -->
+</body>
+</html>

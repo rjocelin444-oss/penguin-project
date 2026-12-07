@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Palmer Penguins | Interactive Chart</title>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <style>
+    :root {
+      --navy: #183450;
+      --ink: #213d56;
+      --muted: #49667d;
+      --ice: #e8f5fc;
+      --snow: #f5faff;
+      --border: #cfe1ee;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      background: var(--snow);
+      color: var(--ink);
+      font: 1rem/1.6 system-ui, -apple-system, sans-serif;
+    }
+
+    .site-header { background: var(--navy); color: white; }
+    .header-inner, main { width: min(100% - 2rem, 69rem); margin-inline: auto; }
+
+    .header-inner, nav, .controls, .species-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .header-inner, .controls { justify-content: space-between; }
+    .header-inner { padding-block: 0.85rem; }
+    .site-header a { color: inherit; text-decoration: none; }
+    .site-name { font: bold 1.4rem Georgia, serif; }
+
+    nav a, .button {
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.55rem;
+      font-weight: 650;
+    }
+
+    .site-header nav a:hover { background: #2c4d6b; }
+
+    .site-header nav a[aria-current="page"], .section-nav a, .button {
+      background: var(--ice);
+      color: var(--navy);
+      text-decoration: none;
+    }
+
+    :focus-visible { outline: 3px solid #b95718; outline-offset: 3px; }
+    main { padding-block: 1.5rem 3rem; }
+
+    .hero, .card {
+      padding: clamp(1rem, 3vw, 1.85rem);
+      border: 1px solid var(--border);
+      border-radius: 1.1rem;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 1.25rem;
+      background: linear-gradient(125deg, white, #deeffa);
+    }
+
+    .hero img { display: block; width: 100%; border-radius: 0.75rem; }
+    .chart-hero-art { width: min(100%, 18rem); justify-self: center; }
+
+    .chart-hero-art img {
+      aspect-ratio: 1;
+      object-fit: cover;
+      object-position: 48% 64%;
+      border: 3px solid #7daecf;
+      border-radius: 0.85rem;
+      box-shadow: 0 8px 18px rgb(24 52 80 / 10%);
+    }
+
+    .documentation-photo { aspect-ratio: 16 / 10; object-fit: cover; }
+
+    .video-hero {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      gap: 0.8rem;
+      text-align: center;
+    }
+
+    .video-hero h1 { margin-inline: auto; }
+    .video-hero p { margin: 0; }
+
+    .video-hero img {
+      width: auto;
+      max-width: 100%;
+      height: clamp(12rem, 32vw, 19rem);
+      object-fit: contain;
+    }
+
+    .video-snow { color: #547f9b; }
+
+    h1, h2 { color: var(--navy); font-family: Georgia, serif; line-height: 1.12; }
+
+    h1 {
+      max-width: 25ch;
+      margin: 0 0 0.65rem;
+      font-size: clamp(2rem, 4.4vw, 3.4rem);
+    }
+
+    h2 { margin: 0 0 0.65rem; font-size: clamp(1.4rem, 3vw, 2rem); }
+    p { max-width: 72ch; }
+    a { color: #214f76; }
+    .muted { color: var(--muted); }
+
+    .card {
+      min-width: 0;
+      margin-top: 1rem;
+      background: white;
+      box-shadow: 0 10px 28px rgb(24 52 80 / 8%);
+    }
+
+    .section-nav { margin-block: 1rem; }
+
+    figure {
+      margin: 0;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.7rem;
+    }
+
+    figure + figure { margin-top: 1rem; }
+
+    figure img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin-inline: auto;
+      border-radius: 0.5rem;
+    }
+
+    figcaption { margin-top: 0.6rem; font-weight: 700; }
+
+    .design-figures { display: grid; gap: 1.25rem; }
+    .design-figures figure { margin: 0; }
+    .design-figures img { width: 100%; }
+    .design-figures .handwritten { width: min(100%, 500px); justify-self: center; }
+    .design-figures .digital { width: 100%; }
+
+    label { font-weight: 650; }
+
+    select, .filter-button {
+      padding: 0.4rem 0.65rem;
+      border: 1px solid #829eb3;
+      border-radius: 0.5rem;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+    }
+
+    select { margin-inline-start: 0.35rem; }
+
+    .filter-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+    }
+
+    .filter-button:hover, .filter-button[aria-pressed="true"] {
+      background: var(--ice);
+      border-color: var(--navy);
+    }
+
+    .filter-button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--navy); }
+
+    .swatch {
+      width: 0.75rem;
+      height: 0.75rem;
+      border: 1px solid #254a64;
+      border-radius: 50%;
+    }
+
+    .plot {
+      overflow-x: auto;
+      background: #fbfdff;
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+    }
+
+    #chart { display: block; width: 100%; min-width: 420px; height: auto; }
+    .axis { color: var(--muted); font-size: 12px; }
+    .axis-label { fill: var(--ink); font-size: 14px; font-weight: 650; }
+    .gridlines line { stroke: #dce9f2; }
+    .gridlines .domain { display: none; }
+    .dot { cursor: pointer; stroke-width: 0.75px; }
+    .dot.active { stroke: var(--navy); stroke-width: 2.5px; fill-opacity: 1; }
+
+    #details, .video-placeholder {
+      padding: 0.8rem;
+      border-radius: 0.55rem;
+      background: var(--ice);
+    }
+
+    .photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+
+    .photo-button {
+      width: 100%;
+      overflow: hidden;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 0.7rem;
+      background: white;
+      color: var(--navy);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .photo-button:hover { border-color: var(--navy); }
+    .photo-button:disabled { cursor: default; }
+
+    .photo-frame {
+      display: grid;
+      place-items: center;
+      height: 12rem;
+      padding: 0.55rem;
+      background: var(--ice);
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      object-fit: contain;
+      object-position: center top;
+    }
+
+    .photo-placeholder { font-size: 3rem; line-height: 1; }
+    .photo-label { display: block; padding: 0.7rem 0.85rem; font-weight: 700; }
+
+    iframe {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 0;
+      border-radius: 0.55rem;
+    }
+
+    @media (max-width: 650px) {
+      .hero { grid-template-columns: 1fr; }
+      .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .photo-frame { height: 10rem; }
+    }
+
+    @media (max-width: 380px) {
+      .photo-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-name" href="index.html">Palmer Penguins</a>
+      <nav aria-label="Project pages">
+        <a href="index.html" data-nav="chart" aria-current="page">Interactive Chart</a>
+        <a href="index.html?page=documentation" data-nav="documentation">Project Documentation</a>
+        <a href="index.html?page=video" data-nav="video">Video</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="chart-view">
+    <div class="hero">
+      <div>
+        <h1>Do Penguins With Longer Flippers Weigh More?</h1>
+        <p class="muted">
+          Compare all three species, then select one to see whether the
+          same pattern appears within that group.
+        </p>
+      </div>
+      <div class="chart-hero-art">
+        <img src="penguin-chick.jpg" alt="Close-up of a fluffy penguin chick">
+      </div>
+    </div>
+
+    <section class="card" aria-label="Interactive penguin scatterplot">
+      <div class="controls">
+        <div>
+          <label for="species">Penguin species</label>
+          <select id="species" disabled><option value="all">All species</option></select>
+        </div>
+        <div id="species-buttons" class="species-buttons" role="group"
+             aria-label="Filter chart by species"></div>
+      </div>
+      <p id="status" class="muted" role="status">Loading penguin data…</p>
+
+      <div id="plot-area" class="plot" tabindex="0" role="region"
+           aria-label="Explore penguin measurements" aria-describedby="chart-help">
+        <svg id="chart" viewBox="0 0 840 450" role="img"
+             aria-labelledby="chart-title chart-description">
+          <title id="chart-title">Flipper length versus body mass</title>
+          <desc id="chart-description">
+            Each dot is one penguin. The horizontal axis shows flipper length
+            in millimeters. The vertical axis shows body mass in grams.
+            Dot color identifies the species.
+          </desc>
+        </svg>
+      </div>
+
+      <p id="chart-help" class="muted">
+        Hover over or tap a dot for measurements. With the chart focused,
+        use the left and right arrow keys to explore individual dots.
+      </p>
+      <p id="details" aria-live="polite">Select a dot to see its measurements.</p>
+      <noscript><p>Enable JavaScript to load the interactive chart.</p></noscript>
+    </section>
+
+    <section class="card" aria-labelledby="meet-title">
+      <h2 id="meet-title">Meet the Penguins</h2>
+      <p class="muted">Select a species card to filter the chart.</p>
+      <div class="photo-grid">
+        <button class="photo-button" type="button" data-photo-species="Adelie"
+                aria-label="Show Adélie penguins in the chart" disabled>
+          <span class="photo-frame">
+            <img src="adelie-photo.png" alt="Adélie penguin standing on snow" loading="lazy">
+            <span class="photo-placeholder" aria-hidden="true" hidden>🐧</span>
+          </span>
+          <span class="photo-label">Explore Adélie</span>
+        </button>
+        <button class="photo-button" type="button" data-photo-species="Chinstrap"
+                aria-label="Show Chinstrap penguins in the chart" disabled>
+          <span class="photo-frame">
+            <img src="chinstrap.png" alt="Chinstrap penguin" loading="lazy">
+            <span class="photo-placeholder" aria-hidden="true" hidden>🐧</span>
+          </span>
+          <span class="photo-label">Explore Chinstrap</span>
+        </button>
+        <button class="photo-button" type="button" data-photo-species="Gentoo"
+                aria-label="Show Gentoo penguins in the chart" disabled>
+          <span class="photo-frame">
+            <img src="gentoo-photo.png" alt="Adult Gentoo penguin beside a chick" loading="lazy">
+            <span class="photo-placeholder" aria-hidden="true" hidden>🐧</span>
+          </span>
+          <span class="photo-label">Explore Gentoo</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <main id="documentation-view" hidden>
+    <div class="hero">
+      <div>
+        <h1>Project Documentation</h1>
+        <p class="muted">How I went from a first scatterplot in Google Sheets to an interactive chart in D3.</p>
+      </div>
+      <img class="documentation-photo" src="penguin-pair.jpg"
+           alt="Two penguins facing each other on a rock">
+    </div>
+
+    <nav class="section-nav" aria-label="Documentation sections">
+      <a href="#design">Design Process</a>
+      <a href="#findings">Findings</a>
+      <a href="#dataset">Dataset</a>
+      <a href="#demo">Video Demo</a>
+    </nav>
+
+    <section class="card" id="design">
+      <h2>Design Process</h2>
+      <p>
+        I started with a scatterplot in Google Sheets. The dots showed an
+        overall upward pattern, but they were all the same color. My next
+        design added species colors and a filter so I could check whether
+        the pattern also appeared within one species.
+      </p>
+      <div class="design-figures">
+        <figure class="handwritten">
+          <img src="brainstorming.jpg" alt="Handwritten brainstorming and first sketches">
+          <figcaption>Handwritten brainstorming and first sketches</figcaption>
+        </figure>
+        <figure class="digital">
+          <img src="penguin-design-sketch.png"
+               alt="Digital sketch comparing the Google Sheets draft and the planned D3 chart">
+          <figcaption>Digital design sketch</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Design Choices</h2>
+      <p>
+        Each dot represents one penguin. Horizontal position shows flipper
+        length in millimeters, and vertical position shows body mass in grams.
+        I used color to distinguish the species and made the species labels
+        clickable so readers can filter directly from the legend. The axes
+        stay fixed when switching species, so readers can compare views on
+        the same scale. Selecting a dot shows the penguin’s exact measurements.
+      </p>
+    </section>
+
+    <section class="card" id="findings">
+      <h2>Exploration and Findings</h2>
+      <figure>
+        <img src="all-species.png" alt="D3 scatterplot showing all three penguin species">
+        <figcaption>Figure 1. Flipper length and body mass across all three species</figcaption>
+        <p>
+          I started with all 342 penguins that had both measurements. The dots
+          generally rise from left to right, showing that penguins with longer
+          flippers tended to weigh more in this sample. The indigo Gentoo dots
+          are mostly in the upper right, while Adélie and Chinstrap overlap
+          toward the lower left.
+        </p>
+      </figure>
+      <figure>
+        <img src="gentoo.png" alt="D3 scatterplot filtered to Gentoo penguins">
+        <figcaption>Figure 2. Flipper length and body mass for Gentoo penguins</figcaption>
+        <p>
+          I selected Gentoo to focus on 123 penguins. The dots still generally
+          rise from left to right, so the pattern also appears within this
+          group. Body mass still varies among penguins with similar flipper
+          lengths. For example, one Gentoo had a 219 mm flipper and weighed
+          4,850 g.
+        </p>
+      </figure>
+    </section>
+
+    <section class="card" id="dataset">
+      <h2>Dataset</h2>
+      <p>
+        The <a href="https://github.com/allisonhorst/palmerpenguins">Palmer Penguins dataset</a>
+        contains 344 records. The visualization uses the 342 penguins with both
+        flipper length and body mass recorded.
+      </p>
+    </section>
+
+    <section class="card" id="demo">
+      <h2>Video Demonstration</h2>
+      <div data-player>
+        <p class="video-placeholder">The narrated walkthrough will appear here once it’s uploaded.</p>
+      </div>
+      <p><a href="index.html?page=video">Open the dedicated Video page</a></p>
+    </section>
+  </main>
+
+  <main id="video-view" hidden>
+    <div class="hero video-hero">
+      <div>
+        <h1>Video Demonstration <span class="video-snow" aria-hidden="true">❄</span></h1>
+        <p class="muted">A narrated walkthrough of the chart, the species filter, and what I found in the data.</p>
+      </div>
+      <img src="penguin-chicks.jpg" alt="Fluffy penguin chicks huddled together">
+    </div>
+
+    <section class="card">
+      <h2>Watch the walkthrough</h2>
+      <div data-player>
+        <p class="video-placeholder">The narrated walkthrough will appear here once it’s uploaded.</p>
+      </div>
+      <p><a class="button" href="index.html">Explore the interactive chart</a></p>
+    </section>
+  </main>
+
+  <script>
+    const youtubeLink = "https://youtu.be/NK8Iwa8t1-c";
+
+    const requestedPage = new URLSearchParams(window.location.search).get("page");
+    const page = ["documentation", "video"].includes(requestedPage) ? requestedPage : "chart";
+    const view = document.getElementById(page + "-view");
+
+    for (const main of document.querySelectorAll("main")) {
+      main.hidden = main !== view;
+    }
+
+    for (const link of document.querySelectorAll("[data-nav]")) {
+      if (link.dataset.nav === page) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    }
+
+    document.title = view.querySelector("h1").textContent.trim() + " | Palmer Penguins";
+
+    const section = document.getElementById(window.location.hash.slice(1));
+    if (section && view.contains(section)) {
+      requestAnimationFrame(() => section.scrollIntoView());
+    }
+
+    for (const image of view.querySelectorAll("img")) {
+      function handleMissingImage() {
+        image.hidden = true;
+        const frame = image.closest(".photo-frame");
+
+        if (frame) {
+          frame.querySelector(".photo-placeholder").hidden = false;
+        } else if (image.closest("figure")) {
+          const note = document.createElement("p");
+          note.className = "muted";
+          note.textContent = "Image unavailable: " + image.getAttribute("src");
+          image.after(note);
+        }
+      }
+
+      if (image.complete && !image.naturalWidth) {
+        handleMissingImage();
+      } else {
+        image.addEventListener("error", handleMissingImage, { once: true });
+      }
+    }
+
+    function getYouTubeId(link) {
+      try {
+        const url = new URL(link.trim());
+        if (!["https:", "http:"].includes(url.protocol)) return null;
+
+        const parts = url.pathname.split("/").filter(Boolean);
+        if (url.hostname === "youtu.be") return parts[0];
+
+        if (["youtube.com", "www.youtube.com", "m.youtube.com"].includes(url.hostname)) {
+          const watchId = url.searchParams.get("v");
+          if (watchId) return watchId;
+          if (["embed", "shorts"].includes(parts[0])) return parts[1];
+        }
+      } catch {
+        return null;
+      }
+
+      return null;
+    }
+
+    const videoId = getYouTubeId(youtubeLink);
+
+    for (const player of document.querySelectorAll("[data-player]")) {
+      if (videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+        const iframe = document.createElement("iframe");
+        iframe.src = "https://www.youtube-nocookie.com/embed/" + videoId;
+        iframe.title = "Palmer Penguins visualization demonstration";
+        iframe.loading = "lazy";
+        iframe.allow = "encrypted-media; picture-in-picture; web-share";
+        iframe.allowFullscreen = true;
+
+        const link = document.createElement("a");
+        link.href = "https://www.youtube.com/watch?v=" + videoId;
+        link.textContent = "Watch on YouTube";
+
+        const fallback = document.createElement("p");
+        fallback.append(link);
+        player.replaceChildren(iframe, fallback);
+      } else if (youtubeLink.trim()) {
+        player.querySelector("p").textContent =
+          "The video link could not be read. Check the YouTube share link.";
+      }
+    }
+
+    function readMeasurement(value) {
+      const text = value?.trim();
+      return text ? Number(text) : NaN;
+    }
+
+    async function drawChart() {
+      const names = {
+        all: "All species",
+        Adelie: "Adélie",
+        Chinstrap: "Chinstrap",
+        Gentoo: "Gentoo"
+      };
+
+      const species = ["Adelie", "Chinstrap", "Gentoo"];
+      const color = d3.scaleOrdinal(species, ["#6fb9e9", "#007d79", "#5746a4"]);
+      const filter = d3.select("#species");
+      const svg = d3.select("#chart");
+      const status = d3.select("#status");
+      const details = d3.select("#details");
+      const formatMass = d3.format(",d");
+
+      const rows = await d3.csv("penguins.csv", (row, id) => ({
+        id,
+        species: row.species?.trim(),
+        flipper: readMeasurement(row.flipper_length_mm),
+        mass: readMeasurement(row.body_mass_g)
+      }));
+
+      const penguins = rows.filter(row =>
+        species.includes(row.species) &&
+        Number.isFinite(row.flipper) &&
+        Number.isFinite(row.mass)
+      );
+
+      if (!penguins.length) {
+        throw new Error("No penguins with both measurements were found.");
+      }
+
+      filter.selectAll("option.species")
+        .data(species)
+        .join("option")
+        .attr("class", "species")
+        .attr("value", name => name)
+        .text(name => names[name]);
+
+      const buttons = d3.select("#species-buttons").selectAll("button")
+        .data(["all", ...species])
+        .join("button")
+        .attr("type", "button")
+        .attr("class", "filter-button");
+
+      buttons.filter(name => name !== "all")
+        .append("span")
+        .attr("class", "swatch")
+        .attr("aria-hidden", "true")
+        .style("background-color", color);
+
+      buttons.append("span").text(name => names[name]);
+
+      const left = 78;
+      const right = 808;
+      const top = 22;
+      const bottom = 390;
+
+      // Set both scales from the full dataset so they stay fixed during filtering.
+      const x = d3.scaleLinear()
+        .domain(d3.extent(penguins, d => d.flipper)).nice().range([left, right]);
+
+      const y = d3.scaleLinear()
+        .domain(d3.extent(penguins, d => d.mass)).nice().range([bottom, top]);
+
+      svg.append("g")
+        .attr("class", "gridlines")
+        .attr("transform", "translate(" + left + ",0)")
+        .call(d3.axisLeft(y).ticks(8).tickSize(left - right).tickFormat(() => ""));
+
+      svg.append("g")
+        .attr("class", "axis")
+        .attr("transform", "translate(0," + bottom + ")")
+        .call(d3.axisBottom(x).ticks(10));
+
+      svg.append("g")
+        .attr("class", "axis")
+        .attr("transform", "translate(" + left + ",0)")
+        .call(d3.axisLeft(y).ticks(8).tickFormat(formatMass));
+
+      svg.append("text")
+        .attr("class", "axis-label").attr("x", (left + right) / 2).attr("y", 431)
+        .attr("text-anchor", "middle").text("Flipper length (mm)");
+
+      svg.append("text")
+        .attr("class", "axis-label")
+        .attr("transform", "translate(22," + (top + bottom) / 2 + ") rotate(-90)")
+        .attr("text-anchor", "middle").text("Body mass (g)");
+
+      const dots = svg.append("g");
+      let visible = [];
+      let activeIndex = -1;
+
+      function showMeasurements(penguin) {
+        activeIndex = visible.indexOf(penguin);
+        dots.selectAll(".dot").classed("active", point => point.id === penguin.id);
+
+        details.text(
+          names[penguin.species] + " · " +
+          penguin.flipper + " mm flipper · " +
+          formatMass(penguin.mass) + " g body mass"
+        );
+      }
+
+      function setSpecies(selected) {
+        filter.property("value", selected);
+        buttons.attr("aria-pressed", name => String(name === selected));
+
+        visible = penguins
+          .filter(d => selected === "all" || d.species === selected)
+          .sort((a, b) => a.flipper - b.flipper || a.mass - b.mass);
+
+        activeIndex = -1;
+        details.text("Select a dot to see its measurements.");
+        status.text(
+          names[selected] + " · Showing " + visible.length + " of " +
+          penguins.length + " penguins with both measurements."
+        );
+
+        dots.selectAll("circle")
+          .data(visible, d => d.id)
+          .join("circle")
+          .attr("class", "dot")
+          .attr("cx", d => x(d.flipper))
+          .attr("cy", d => y(d.mass))
+          .attr("r", 4.6)
+          .attr("fill", d => color(d.species))
+          .attr("fill-opacity", 0.84)
+          .attr("stroke", d => d3.color(color(d.species)).darker(0.7))
+          .on("pointerenter", (event, d) => showMeasurements(d))
+          .on("click", (event, d) => showMeasurements(d));
+      }
+
+      buttons.on("click", (event, name) => setSpecies(name));
+      filter.property("disabled", false)
+        .on("change", event => setSpecies(event.currentTarget.value));
+
+      for (const button of document.querySelectorAll("[data-photo-species]")) {
+        button.disabled = false;
+        button.addEventListener("click", () => {
+          setSpecies(button.dataset.photoSpecies);
+          filter.node().focus();
+        });
+      }
+
+      d3.select("#plot-area").on("keydown", event => {
+        if (!visible.length || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+
+        event.preventDefault();
+        const direction = event.key === "ArrowRight" ? 1 : -1;
+        const nextIndex = activeIndex === -1
+          ? (direction === 1 ? 0 : visible.length - 1)
+          : (activeIndex + direction + visible.length) % visible.length;
+
+        showMeasurements(visible[nextIndex]);
+      });
+
+      setSpecies("all");
+    }
+
+    if (page === "chart") {
+      const status = document.getElementById("status");
+
+      if (typeof d3 === "undefined") {
+        status.textContent = "D3 could not load. Check your internet connection and refresh.";
+      } else {
+        drawChart().catch(error => {
+          status.textContent =
+            "Could not load the chart. Check that penguins.csv is beside index.html. " +
+            error.message;
+        });
+      }
+    }
+  </script>
+</body>
+</html>
